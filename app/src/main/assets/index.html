@@ -340,6 +340,7 @@ nav button[aria-current=true]{color:var(--red2)}
       <button id="loadModels" class="sec">Odśwież listę modeli</button>
     </div>
     <p id="keyStatus" class="status"></p>
+    <p class="status">Twoje limity i ich zużycie zobaczysz na <a href="https://aistudio.google.com/rate-limit" target="_blank" rel="noopener" style="color:var(--teal);font-weight:800">aistudio.google.com/rate-limit</a>. Limity liczą się na cały projekt Google, a nie na klucz.</p>
   </div>
   <div class="panel">
     <h2>Kopia zapasowa</h2>
@@ -427,11 +428,11 @@ function geminiError(status, msg) {
   if (status === 400 && /api key/i.test(m)) return 'Nieprawidłowy klucz API. Sprawdź go w ustawieniach.';
   if (status === 403) return 'Klucz API nie ma dostępu (403). Sprawdź klucz w ustawieniach.';
   if (status === 404) return 'Ten model nie jest dostępny. Wybierz inny model w ustawieniach.';
-  if (status === 429) return 'Wyczerpany darmowy limit Gemini na teraz. Spróbuj za chwilę albo jutro.';
+  if (status === 429) return 'Wyczerpany darmowy limit Gemini.';
   if (status >= 500) return 'Serwery Gemini mają chwilowy problem. Spróbuj ponownie.';
   return 'Błąd Gemini: ' + (m || status);
 }
-async function gemini({contents, system, search = false, onText, maxTokens = 8192, model}) {
+async function geminiOnce({contents, system, search = false, onText, maxTokens = 8192, model}) {
   const key = apiKey();
   if (!key) { const e = new Error('Brak klucza Gemini. Wklej go w ustawieniach (⚙).'); e.noKey = true; throw e; }
   const body = {contents, generationConfig: {maxOutputTokens: maxTokens, temperature: 0.3}};
@@ -443,8 +444,19 @@ async function gemini({contents, system, search = false, onText, maxTokens = 819
     res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(mdl) + ':streamGenerateContent?alt=sse&key=' + encodeURIComponent(key), {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
   } catch (e) { throw new Error('Brak połączenia z internetem.'); }
   if (!res.ok) {
-    let m = ''; try { const j = await res.json(); m = (j.error && j.error.message) || ''; } catch (e) {}
-    const err = new Error(geminiError(res.status, m)); err.status = res.status; err.raw = m; throw err;
+    let m = '', det = [];
+    try { const j = await res.json(); m = (j.error && j.error.message) || ''; det = (j.error && j.error.details) || []; } catch (e) {}
+    const err = new Error(geminiError(res.status, m)); err.status = res.status; err.raw = m; err.model = mdl;
+    const viol = det.flatMap(d => d.violations || []);
+    err.quota = viol.map(v => (v.quotaId || '') + ' ' + (v.quotaMetric || '')).join(' ');
+    err.limit = viol.map(v => v.quotaValue).find(v => v != null);
+    const ri = det.find(d => d.retryDelay); const rm = m.match(/retry in ([\d.]+)s/i);
+    err.retry = ri ? parseFloat(ri.retryDelay) : rm ? parseFloat(rm[1]) : 0;
+    err.perDay = /PerDay/i.test(err.quota);
+    err.perMinute = !err.perDay && (/PerMinute/i.test(err.quota) || (res.status === 429 && err.retry > 0 && err.retry <= 65));
+    err.zero = String(err.limit) === '0' || /limit: 0\b/.test(m);
+    err.searchQuota = /search|ground/i.test(err.quota + ' ' + m);
+    throw err;
   }
   const reader = res.body.getReader(), dec = new TextDecoder();
   let buf = '', text = '', finish = '', blocked = '';
@@ -472,6 +484,49 @@ async function gemini({contents, system, search = false, onText, maxTokens = 819
   return {text, sources, truncated: finish === 'MAX_TOKENS'};
 }
 /* wyszukiwanie Google bywa niedostępne dla części modeli – wtedy próba bez niego */
+/* łańcuch modeli: wybrany, potem zapasowe – gdy któryś wyczerpie darmowy limit */
+function modelChain() {
+  const pref = S.settings.model || DEFAULT_MODEL;
+  const extra = (S.settings.models || []).filter(n => /flash/.test(n) && !/preview|exp|image|tts|live/.test(n));
+  return [...new Set([pref, DEFAULT_MODEL, 'gemini-flash-lite-latest', ...extra])].slice(0, 5);
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let geminiNote = '';
+async function gemini(opts) {
+  let last;
+  for (const m of modelChain()) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const r = await geminiOnce({...opts, model: m});
+        r.model = m;
+        if (m !== (S.settings.model || DEFAULT_MODEL)) r.fallback = true;
+        return r;
+      } catch (e) {
+        last = e;
+        if (e.status === 429 && opts.search && e.searchQuota) { const r = await gemini({...opts, search: false}); r.noSearch = true; return r; }
+        const modelProblem = e.status === 404 || (e.status === 400 && /not found|not supported|unsupported/i.test(e.raw || ''));
+        if (e.status !== 429 && !modelProblem) throw e;
+        if (e.status === 429 && e.perMinute && !e.zero && attempt === 0) {
+          const secs = Math.min(65, Math.ceil(e.retry || 20));
+          const w = opts.onWait || (t => { if (t) toast('Limit zapytań na minutę – ponawiam za ' + t + ' s'); });
+          for (let t = secs; t > 0; t--) { w(t); await sleep(1000); }
+          w(0);
+          continue;
+        }
+        break; // ten model odpada – następny z listy
+      }
+    }
+  }
+  if (last && last.status === 429) {
+    const who = last.model ? ' (model ' + last.model + ')' : '';
+    last.message = last.perDay
+      ? 'Dzienny darmowy limit Gemini wyczerpany' + who + '. Odnowi się o 9:00 rano (północ czasu USA). Limity liczą się na cały projekt Google – jeśli tego samego projektu używa też Luna, dzielicie limit.'
+      : last.zero
+        ? 'Ten model nie ma darmowego limitu' + who + '. Wybierz inny model w ustawieniach.'
+        : 'Limit Gemini wyczerpany' + who + ': ' + (last.raw || '').split('\n')[0].slice(0, 200);
+  }
+  throw last;
+}
 async function geminiMaybeSearch(opts) {
   try { return await gemini(opts); }
   catch (e) {
@@ -602,7 +657,7 @@ async function findArt(id, force) {
   artBusy.add(id);
   let found = '', theme = null;
   try {
-    if (apiKey()) {
+    if (force && apiKey()) {
       try {
         const r = await geminiMaybeSearch({contents: [userMsg(ART_PROMPT(g0.name))], search: true, maxTokens: 4096});
         const j = parseJSON(r.text) || {};
@@ -683,7 +738,7 @@ function renderList() {
     const exps = (g.exps || []).length;
     s.textContent = [(g.rules || '').length ? 'Zasady zapisane' : 'Brak zasad', exps ? exps + (exps === 1 ? ' dodatek' : ' dodatki') : '', plays ? plays + ' gier' : ''].filter(Boolean).join(' · ');
     meta.append(n, s); b.append(art, meta); b.onclick = () => openGame(g.id); list.append(b);
-    if (!g.img && !g.artTried && apiKey()) queueArt(g.id);
+    if (!g.img && !g.artTried) queueArt(g.id);
   });
   const add = document.createElement('button'); add.className = 'box add'; add.textContent = '+ Dodaj grę';
   add.onclick = () => { $('addPanel').scrollIntoView({behavior: 'smooth'}); $('newName').focus(); };
@@ -698,7 +753,7 @@ async function createGame(fetchWeb) {
   if (fetchWeb && !apiKey()) { status('addStatus', 'Najpierw wklej klucz Gemini w ustawieniach (⚙).', true); return; }
   const g = {id: uid(), name, rules: '', sources: [], exps: [], created: Date.now(), updated: Date.now()};
   S.games.push(g); save(); $('newName').value = '';
-  if (!fetchWeb) { status('addStatus', ''); if (apiKey()) queueArt(g.id); openGame(g.id, 'rules'); return; }
+  if (!fetchWeb) { status('addStatus', ''); queueArt(g.id); openGame(g.id, 'rules'); return; }
   $('addWeb').disabled = $('addEmpty').disabled = true;
   try {
     status('addStatus', 'Szukam zasad gry „' + name + '”… To może potrwać minutę.');
@@ -834,8 +889,8 @@ async function ask() {
   while (contents.length && contents[0].role !== 'user') contents.shift();
   let raf = 0; const game = cur;
   try {
-    const r = await geminiMaybeSearch({contents, system: judgeSystem(withWeb), search: withWeb, maxTokens: 8192, onText: t => { ans.content = t; if (!raf) raf = requestAnimationFrame(() => { raf = 0; md(ans._el, ans.content); }); }});
-    ans.content = r.text + (r.noSearch ? '\n\n_(Wyszukiwanie Google nie było dostępne dla tego modelu.)_' : '');
+    const r = await geminiMaybeSearch({contents, system: judgeSystem(withWeb), search: withWeb, maxTokens: 8192, onWait: t => status('askStatus', t ? 'Limit zapytań na minutę – ponawiam za ' + t + ' s…' : 'Sprawdzam zasady…'), onText: t => { ans.content = t; if (!raf) raf = requestAnimationFrame(() => { raf = 0; md(ans._el, ans.content); }); }});
+    ans.content = r.text + (r.noSearch ? '\n\n_(Wyszukiwanie Google nie było dostępne – odpowiedź tylko z zapisanych zasad.)_' : '') + (r.fallback ? '\n\n_(Odpowiedział zapasowy model ' + r.model + ', bo wybrany wyczerpał limit.)_' : '');
     ans.sources = r.sources;
     ansEl.replaceWith(bubble(ans));
     status('askStatus', '');
