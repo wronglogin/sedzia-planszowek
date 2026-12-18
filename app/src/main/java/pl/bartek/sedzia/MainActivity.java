@@ -298,6 +298,16 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void setBarColor(String hex) {
+            runOnUiThread(() -> {
+                try {
+                    getWindow().setStatusBarColor(Color.parseColor(hex));
+                } catch (IllegalArgumentException ignored) {
+                }
+            });
+        }
+
+        @JavascriptInterface
         public void share(String text) {
             runOnUiThread(() -> {
                 Intent i = new Intent(Intent.ACTION_SEND);

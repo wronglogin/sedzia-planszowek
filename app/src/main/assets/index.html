@@ -18,12 +18,13 @@ textarea{resize:vertical;min-height:90px}
 .hide{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
-header{background:var(--red);color:#fff;padding:14px 14px 24px;position:sticky;top:0;z-index:5}
+header{background:var(--hdr,var(--red));color:#fff;padding:14px;position:sticky;top:0;z-index:5;transition:background .3s;box-shadow:0 2px 10px rgba(0,0,0,.15)}
 header .in{display:flex;align-items:center;gap:10px;max-width:860px;margin:0 auto}
 header h1{font-size:24px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-header p{margin:2px 0 0;font-size:13px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header p{margin:3px 0 0;font-size:13px;line-height:1.35;opacity:.88}
+.himg{width:46px;height:46px;border-radius:12px;object-fit:cover;flex:none;background:rgba(255,255,255,.2)}
 .hbtn{background:rgba(255,255,255,.18);color:#fff;padding:0 13px;flex:none;font-size:18px}
-main{max-width:860px;margin:-12px auto 0;padding:0 14px 20px;position:relative;z-index:6}
+main{max-width:860px;margin:14px auto 0;padding:0 14px 20px}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:14px;box-shadow:0 6px 22px light-dark(rgba(60,30,20,.07),rgba(0,0,0,.3))}
 .panel h2{font-size:21px;margin-bottom:12px}
 .status{font-size:14px;color:var(--mute);margin:8px 0 0}
@@ -38,13 +39,18 @@ nav button{flex:1;background:none;border-radius:0;min-height:62px;display:flex;f
 nav button svg{width:24px;height:24px}
 nav button[aria-current=true]{color:var(--red2)}
 
-#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));gap:12px}
-.box{text-align:left;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px;min-height:104px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;position:relative;overflow:hidden}
-.box::after{content:"";position:absolute;right:-18px;top:-18px;width:60px;height:60px;border-radius:15px;background:var(--c);transform:rotate(18deg)}
-.box b{font-size:19px;line-height:1.15;position:relative;padding-right:36px}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,135px),1fr));gap:12px}
+.box{text-align:left;background:var(--card);border:0;border-radius:18px;padding:0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 4px 16px light-dark(rgba(60,30,20,.10),rgba(0,0,0,.35));color:var(--ink)}
+.box .art{aspect-ratio:1/1;width:100%;background:var(--c);display:grid;place-items:center;overflow:hidden}
+.box .art img{width:100%;height:100%;object-fit:cover;display:block}
+.box .ini{font-size:46px;font-weight:900;color:rgba(255,255,255,.92);letter-spacing:-.02em}
+.box .meta{padding:10px 12px 12px;border-top:5px solid var(--c);display:flex;flex-direction:column;gap:3px}
+.box b{font-size:17px;line-height:1.2}
 .box span{font-size:12px;color:var(--mute);font-weight:600}
-.box.add{border-style:dashed;align-items:center;justify-content:center;color:var(--red2);font-size:18px;font-weight:800}
-.box.add::after{display:none}
+.box.add{border:2px dashed var(--line);box-shadow:none;align-items:center;justify-content:center;color:var(--red2);font-size:18px;font-weight:800;min-height:160px;background:transparent}
+.cover{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:center}
+.cover .pv{width:96px;height:96px;border-radius:14px;background:var(--soft);overflow:hidden;display:grid;place-items:center;font-size:34px;font-weight:900;color:#fff}
+.cover .pv img{width:100%;height:100%;object-fit:cover}
 
 .tabs{display:flex;gap:6px;margin-bottom:14px}
 .tabs button{flex:1;background:var(--soft);color:var(--ink);padding:0 8px}
@@ -126,7 +132,8 @@ nav button[aria-current=true]{color:var(--red2)}
 <header>
   <div class="in">
     <button id="back" class="hbtn hide" aria-label="Wstecz">←</button>
-    <div style="flex:1;min-width:0"><h1 id="title">Sędzia planszówek</h1><p id="sub">Zasady, pytania i wyniki Twoich gier</p></div>
+    <img id="hImg" class="himg hide" alt="">
+    <div style="flex:1;min-width:0"><h1 id="title">Sędzia planszówek</h1><p id="sub">Zasady Twoich gier, statystyki i odpowiedzi na pytania przy stole</p></div>
     <button id="gear" class="hbtn" aria-label="Ustawienia">⚙</button>
   </div>
 </header>
@@ -192,6 +199,17 @@ nav button[aria-current=true]{color:var(--red2)}
       <div id="rulesEditWrap" class="hide">
         <textarea id="rulesEdit" aria-label="Tekst zasad"></textarea>
         <div class="row" style="margin-top:10px"><button id="saveRules" class="ok">Zapisz</button><button id="cancelEdit" class="sec">Anuluj</button></div>
+      </div>
+      <div class="tool" id="coverTool">
+        <h3>Okładka i kolory gry</h3>
+        <div class="cover">
+          <div class="pv" id="coverPv"></div>
+          <div class="row">
+            <label class="file">Zdjęcie pudełka<input id="coverPhoto" type="file" accept="image/*"></label>
+            <button id="coverWeb" class="sec">Szukaj w sieci</button>
+          </div>
+        </div>
+        <p id="coverStatus" class="status"></p>
       </div>
       <p id="toolsFor" class="status" style="font-weight:800;margin-top:14px"></p>
       <div class="tool">
@@ -501,6 +519,119 @@ async function fetchRules(prompt, onProgress) {
   return {text: text.trim(), sources};
 }
 
+/* ---------- okładki i motyw gry ---------- */
+const validHex = v => /^#[0-9a-f]{6}$/i.test(v || '');
+function hexRgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+const rgbHex = c => '#' + c.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+function lum(c) { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); }
+function darkEnough(hex, maxL) { let c = hexRgb(hex); for (let i = 0; i < 20 && lum(c) > maxL; i++) c = c.map(v => v * .86); return rgbHex(c); }
+function gameTheme(g) {
+  const t = (g && g.theme) || {};
+  const main = darkEnough(validHex(t.main) ? t.main : colorFor(g ? g.name : ''), .16);
+  const accent = darkEnough(validHex(t.accent) ? t.accent : main, .28);
+  return {main, accent};
+}
+function applyTheme(g) {
+  const r = document.documentElement.style, img = $('hImg');
+  if (g) {
+    const t = gameTheme(g);
+    r.setProperty('--hdr', t.main); r.setProperty('--red2', t.accent);
+    if (A && A.setBarColor) A.setBarColor(t.main);
+    if (g.img) { img.src = g.img; img.classList.remove('hide'); } else img.classList.add('hide');
+  } else {
+    r.removeProperty('--hdr'); r.removeProperty('--red2');
+    if (A && A.setBarColor) A.setBarColor('#a3162e');
+    img.classList.add('hide'); img.removeAttribute('src');
+  }
+}
+function initials(name) { const w = name.split(/\s+/).filter(Boolean); return (w.length > 1 ? w[0][0] + w[1][0] : name.slice(0, 2)).toUpperCase(); }
+function fillArt(el, g, cls) {
+  el.innerHTML = '';
+  if (g.img) {
+    const im = document.createElement('img'); im.alt = ''; im.loading = 'lazy'; im.referrerPolicy = 'no-referrer'; im.src = g.img;
+    im.onerror = () => { im.remove(); const s = document.createElement('span'); if (cls) s.className = cls; s.textContent = initials(g.name); el.append(s); };
+    el.append(im);
+  } else { const s = document.createElement('span'); if (cls) s.className = cls; s.textContent = initials(g.name); el.append(s); }
+}
+function tryImg(url) {
+  return new Promise(res => {
+    if (!/^https:\/\//.test(url || '')) return res(false);
+    const im = new Image(); im.referrerPolicy = 'no-referrer';
+    const t = setTimeout(() => { im.src = ''; res(false); }, 9000);
+    im.onload = () => { clearTimeout(t); res(im.naturalWidth >= 100 && im.naturalHeight >= 100); };
+    im.onerror = () => { clearTimeout(t); res(false); };
+    im.src = url;
+  });
+}
+function parseJSON(t) { const m = String(t || '').match(/\{[\s\S]*\}/); if (!m) return null; try { return JSON.parse(m[0]); } catch (e) { return null; } }
+const simple = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l').replace(/[^a-z0-9]/g, '');
+async function wikiImage(name) {
+  for (const [lang, word] of [['pl', 'gra planszowa'], ['en', 'board game']]) {
+    try {
+      const r = await fetch(`https://${lang}.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=4&gsrsearch=${encodeURIComponent(name + ' ' + word)}&prop=pageimages&piprop=thumbnail&pithumbsize=500`);
+      const j = await r.json();
+      const pages = Object.values((j.query && j.query.pages) || {}).sort((a, b) => a.index - b.index);
+      for (const pg of pages) if (pg.thumbnail && simple(pg.title).includes(simple(name)) && await tryImg(pg.thumbnail.source)) return pg.thumbnail.source;
+    } catch (e) {}
+  }
+  return '';
+}
+const ART_PROMPT = name => `Znajdź w Google zdjęcie pudełka (okładkę) gry planszowej „${name}”. Odpowiedz WYŁĄCZNIE obiektem JSON, bez żadnego komentarza:
+{"images":["adres1","adres2","adres3"],"theme":{"main":"#rrggbb","accent":"#rrggbb"}}
+images – do 4 bezpośrednich adresów plików graficznych z okładką gry (zwykle .jpg, .png lub .webp), najlepiej z cf.geekdo-images.com, ze strony wydawcy albo ze sklepu.
+theme.main – ciemny, dominujący kolor okładki, na którym dobrze widać biały tekst.
+theme.accent – wyrazisty kolor z okładki, dobry na przyciski z białym napisem.`;
+const artQueue = [], artBusy = new Set(); let artRunning = false;
+function queueArt(id) { if (!artQueue.includes(id) && !artBusy.has(id)) { artQueue.push(id); runArt(); } }
+async function runArt() {
+  if (artRunning) return; artRunning = true;
+  while (artQueue.length) { const id = artQueue.shift(); try { await findArt(id, false); } catch (e) {} }
+  artRunning = false;
+}
+async function findArt(id, force) {
+  const g0 = gameById(id); if (!g0) return false;
+  artBusy.add(id);
+  let found = '', theme = null;
+  try {
+    if (apiKey()) {
+      try {
+        const r = await geminiMaybeSearch({contents: [userMsg(ART_PROMPT(g0.name))], search: true, maxTokens: 4096});
+        const j = parseJSON(r.text) || {};
+        if (j.theme && validHex(j.theme.main)) theme = {main: j.theme.main, accent: validHex(j.theme.accent) ? j.theme.accent : j.theme.main};
+        for (const u of (Array.isArray(j.images) ? j.images : []).slice(0, 5)) if (await tryImg(u)) { found = u; break; }
+      } catch (e) {}
+    }
+    if (!found) found = await wikiImage(g0.name);
+    const g = gameById(id); if (!g) return false;
+    if (found && (force || !g.imgUser)) { g.img = found; g.imgUser = false; }
+    if (theme && (force || !g.imgUser)) g.theme = theme;
+    g.artTried = Date.now(); save();
+    artRefresh(id);
+    return !!found;
+  } finally { artBusy.delete(id); }
+}
+function artRefresh(id) {
+  const v = stack[stack.length - 1];
+  if (v === 'home') renderList();
+  if (v === 'game' && cur && cur.id === id) { cur = gameById(id); applyTheme(cur); if (tab === 'rules') renderRules(); }
+}
+/* zdjęcie własnego pudełka: zmniejszone do 480 px, kolory wyliczone z obrazka */
+async function coverFromPhoto(file) {
+  const bmp = await createImageBitmap(file);
+  const s = Math.min(1, 480 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
+  const ctx = c.getContext('2d'); ctx.drawImage(bmp, 0, 0, c.width, c.height);
+  const url = c.toDataURL('image/jpeg', 0.8);
+  const t = document.createElement('canvas'); t.width = t.height = 24; const tc = t.getContext('2d'); tc.drawImage(c, 0, 0, 24, 24);
+  const d = tc.getImageData(0, 0, 24, 24).data; let sum = [0, 0, 0], n = 0, best = null, bestSat = -1;
+  for (let i = 0; i < d.length; i += 4) {
+    const px = [d[i], d[i + 1], d[i + 2]]; sum = sum.map((v, k) => v + px[k]); n++;
+    const mx = Math.max(...px), mn = Math.min(...px), sat = mx ? (mx - mn) / mx : 0;
+    if (sat * (mx / 255) > bestSat) { bestSat = sat * (mx / 255); best = px; }
+  }
+  return {url, theme: {main: rgbHex(sum.map(v => v / n)), accent: rgbHex(best || sum.map(v => v / n))}};
+}
+
 /* ---------- nawigacja ---------- */
 const VIEWS = ['home', 'game', 'plays', 'playForm', 'rank', 'settings'];
 let stack = ['home'];
@@ -510,7 +641,8 @@ function show(v, push = true) {
   $('back').classList.toggle('hide', stack.length <= 1);
   const navMap = {home: 'nGames', game: 'nGames', plays: 'nPlays', playForm: 'nPlays', rank: 'nRank'};
   ['nGames', 'nPlays', 'nRank'].forEach(n => $(n).setAttribute('aria-current', navMap[v] === n));
-  const titles = {home: ['Sędzia planszówek', 'Zasady, pytania i wyniki Twoich gier'], plays: ['Rozgrywki', 'Historia Waszych gier'], rank: ['Ranking', 'Kto wygrywa najczęściej'], settings: ['Ustawienia', 'Klucz Gemini i kopia zapasowa'], playForm: [pfEditId ? 'Edytuj rozgrywkę' : 'Nowa rozgrywka', 'Kto grał i kto wygrał']};
+  const titles = {home: ['Sędzia planszówek', 'Zasady Twoich gier, statystyki i odpowiedzi na pytania przy stole'], plays: ['Rozgrywki', 'Historia Waszych gier'], rank: ['Ranking', 'Kto wygrywa najczęściej'], settings: ['Ustawienia', 'Klucz Gemini i kopia zapasowa'], playForm: [pfEditId ? 'Edytuj rozgrywkę' : 'Nowa rozgrywka', 'Kto grał i kto wygrał']};
+  applyTheme(v === 'game' && cur ? cur : null);
   if (v === 'game' && cur) { $('title').textContent = cur.name; $('sub').textContent = 'Zapytaj sędziego o dowolną zasadę'; }
   else if (titles[v]) { $('title').textContent = titles[v][0]; $('sub').textContent = titles[v][1]; }
   if (v === 'home') { renderList(); if (window.__updateSub) window.__updateSub(); }
@@ -533,13 +665,16 @@ window.__back = back;
 function renderList() {
   const list = $('list'); list.innerHTML = '';
   S.games.slice().sort((a, b) => a.name.localeCompare(b.name, 'pl')).forEach(g => {
-    const b = document.createElement('button'); b.className = 'box'; b.style.setProperty('--c', colorFor(g.name));
+    const b = document.createElement('button'); b.className = 'box'; b.style.setProperty('--c', gameTheme(g).main);
+    const art = document.createElement('div'); art.className = 'art'; fillArt(art, g, 'ini');
+    const meta = document.createElement('div'); meta.className = 'meta';
     const n = document.createElement('b'); n.textContent = g.name;
     const s = document.createElement('span');
     const plays = S.plays.filter(p => p.gameId === g.id).length;
     const exps = (g.exps || []).length;
     s.textContent = [(g.rules || '').length ? 'Zasady zapisane' : 'Brak zasad', exps ? exps + (exps === 1 ? ' dodatek' : ' dodatki') : '', plays ? plays + ' gier' : ''].filter(Boolean).join(' · ');
-    b.append(n, s); b.onclick = () => openGame(g.id); list.append(b);
+    meta.append(n, s); b.append(art, meta); b.onclick = () => openGame(g.id); list.append(b);
+    if (!g.img && !g.artTried && apiKey()) queueArt(g.id);
   });
   const add = document.createElement('button'); add.className = 'box add'; add.textContent = '+ Dodaj grę';
   add.onclick = () => { $('addPanel').scrollIntoView({behavior: 'smooth'}); $('newName').focus(); };
@@ -554,12 +689,13 @@ async function createGame(fetchWeb) {
   if (fetchWeb && !apiKey()) { status('addStatus', 'Najpierw wklej klucz Gemini w ustawieniach (⚙).', true); return; }
   const g = {id: uid(), name, rules: '', sources: [], exps: [], created: Date.now(), updated: Date.now()};
   S.games.push(g); save(); $('newName').value = '';
-  if (!fetchWeb) { status('addStatus', ''); openGame(g.id, 'rules'); return; }
+  if (!fetchWeb) { status('addStatus', ''); if (apiKey()) queueArt(g.id); openGame(g.id, 'rules'); return; }
   $('addWeb').disabled = $('addEmpty').disabled = true;
   try {
     status('addStatus', 'Szukam zasad gry „' + name + '”… To może potrwać minutę.');
     const {text, sources} = await fetchRules(RULES_PROMPT(name), t => status('addStatus', 'Spisuję zasady… (' + t.length + ' znaków)'));
     Object.assign(g, {rules: text, sources, updated: Date.now()}); save();
+    queueArt(g.id);
     status('addStatus', '');
     toast('Zasady gry „' + name + '” zapisane');
     openGame(g.id);
@@ -605,6 +741,8 @@ function renderRules() {
   $('rulesMeta').textContent = (t.isExp ? 'Dodatek · ' : '') + (r ? (Math.round(r.length / 100) / 10 + ' tys. znaków · ' + fmtDate(t.obj.updated)) : 'brak zasad');
   linkList($('rulesSrc'), t.obj.sources, 8);
   $('toolsFor').textContent = 'Poniższe opcje dotyczą: ' + t.label;
+  $('coverTool').classList.toggle('hide', t.isExp);
+  fillArt($('coverPv'), cur, null); $('coverPv').style.background = gameTheme(cur).main;
   $('delBtn').textContent = t.isExp ? 'Usuń ten dodatek' : 'Usuń grę';
 }
 function showEdit(on) {
@@ -1131,7 +1269,7 @@ function setSync(st) {
 }
 function updateSub() {
   const v = stack[stack.length - 1];
-  if (v === 'home') $('sub').textContent = S.group ? 'Grupa: ' + S.group.name + (syncState === 'offline' ? ' · offline' : '') : 'Zasady, pytania i wyniki Twoich gier';
+  if (v === 'home') $('sub').textContent = S.group ? 'Grupa: ' + S.group.name + (syncState === 'offline' ? ' · offline' : '') : 'Zasady Twoich gier, statystyki i odpowiedzi na pytania przy stole';
 }
 function refreshView() {
   const v = stack[stack.length - 1];
@@ -1142,7 +1280,7 @@ function refreshView() {
       cur = g; cur.exps = cur.exps || [];
       if (sel !== 'base' && !cur.exps.find(e => e.id === sel)) sel = 'base';
       if (v === 'game') {
-        $('title').textContent = cur.name; renderExpChips();
+        $('title').textContent = cur.name; applyTheme(cur); renderExpChips();
         if (tab === 'rules' && $('rulesEditWrap').classList.contains('hide')) { renderSrcTabs(); renderRules(); }
         if (tab === 'stats') renderGameStats();
       }
@@ -1264,6 +1402,17 @@ $('rankGame').onchange = () => { $('rankBox').innerHTML = rankHTML($('rankGame')
 $('newPlayerBtn').onclick = () => { if (addPlayer($('newPlayer').value)) { $('newPlayer').value = ''; renderPlayerList(); } };
 $('newPlayer').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('newPlayerBtn').click(); } });
 
+$('coverPhoto').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f || !cur) return;
+  try { const r = await coverFromPhoto(f); cur.img = r.url; cur.imgUser = true; cur.theme = r.theme; cur.artTried = Date.now(); save(); applyTheme(cur); renderRules(); status('coverStatus', 'Okładka zapisana.'); }
+  catch (err) { status('coverStatus', 'Nie udało się odczytać zdjęcia.', true); }
+};
+$('coverWeb').onclick = async () => {
+  if (!cur) return; const id = cur.id;
+  $('coverWeb').disabled = true; status('coverStatus', 'Szukam okładki…');
+  try { const ok = await findArt(id, true); status('coverStatus', ok ? 'Znaleziono okładkę.' : 'Nie znalazłem okładki w sieci – zrób zdjęcie pudełka.', !ok); }
+  finally { $('coverWeb').disabled = false; }
+};
 /* ---------- start ---------- */
 show('home', false);
 if (!apiKey() && !S.group) setTimeout(() => toast('Zacznij od wklejenia klucza Gemini w ustawieniach ⚙'), 600);
