@@ -1,0 +1,12 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "groups": {
+      "$g": {
+        ".read": "$g.matches(/^[a-z0-9]{12,40}$/)",
+        ".write": "$g.matches(/^[a-z0-9]{12,40}$/)"
+      }
+    }
+  }
+}

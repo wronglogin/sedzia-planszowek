@@ -1,0 +1,53 @@
+plugins {
+    id 'com.android.application'
+}
+
+def runNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger()
+
+android {
+    namespace 'pl.bartek.sedzia'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'pl.bartek.sedzia'
+        minSdk 26
+        targetSdk 34
+        versionCode runNumber
+        versionName "1.0.$runNumber"
+    }
+
+    // Stały klucz (zapisany w repo jako keystore.b64, rozpakowywany przy budowaniu),
+    // dzięki temu każda nowa wersja instaluje się na poprzedniej i dane zostają.
+    signingConfigs {
+        release {
+            storeFile file('sedzia.keystore')
+            storePassword 'sedzia123'
+            keyAlias 'sedzia'
+            keyPassword 'sedzia123'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+        debug {
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.11.0'
+    implementation 'androidx.core:core:1.13.1'
+}
