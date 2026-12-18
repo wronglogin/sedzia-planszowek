@@ -47,6 +47,16 @@ jobs:
             --notes "Pobierz SedziaPlanszowek.apk i zainstaluj na telefonie. Commit ${GITHUB_SHA::7}." \
             --latest
 
+      # Ta sama aplikacja jako strona: https://wronglogin.github.io/sedzia-planszowek/
+      - name: Strona (GitHub Pages)
+        if: success() && github.ref == 'refs/heads/main'
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: app/src/main/assets
+          publish_branch: gh-pages
+          enable_jekyll: false
+
       # Nieudany build zakłada zgłoszenie z błędami kompilacji, żeby dało się je przeczytać i poprawić.
       - name: Report failure
         if: failure()

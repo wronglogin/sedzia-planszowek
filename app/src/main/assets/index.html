@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Sędzia planszówek</title>
+<meta name="theme-color" content="#a3162e">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sędzia">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fbf7f2,#15111f);--card:light-dark(#ffffff,#221b31);--ink:light-dark(#1b1530,#f3eefc);--mute:light-dark(#5d5670,#b4abc8);--red:#a3162e;--red2:light-dark(#a3162e,#e0485f);--teal:light-dark(#0b6f68,#38c9bb);--sun:#ffc93c;--line:light-dark(#e7dfd5,#3a3050);--soft:light-dark(#f1ebe3,#2e2542)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -143,7 +149,7 @@ nav button[aria-current=true]{color:var(--red2)}
 <!-- ===== GRY ===== -->
 <section id="v-home">
   <div id="keyWarn" class="keybox hide">
-    <b>Brak klucza Gemini.</b> Żeby zadawać pytania i pobierać zasady, wklej darmowy klucz API w ustawieniach (⚙). Klucz utworzysz na <a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a>.
+    <b>Brak klucza Gemini.</b> Żeby zadawać pytania i pobierać zasady, wklej darmowy klucz API w ustawieniach (⚙). Klucz utworzysz na <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.
   </div>
   <div class="panel">
     <h2>Twoje gry</h2>
@@ -324,7 +330,7 @@ nav button[aria-current=true]{color:var(--red2)}
   <div class="panel">
     <h2>Gemini</h2>
     <p id="sharedKeyNote" class="status hide" style="margin:0 0 6px;color:var(--teal);font-weight:800">Używasz klucza udostępnionego przez grupę. Możesz też wpisać własny.</p>
-    <p class="status" style="margin:0 0 6px">Darmowy klucz API utworzysz na <a href="https://aistudio.google.com/apikey" style="color:var(--teal);font-weight:800">aistudio.google.com/apikey</a>. Klucz zostaje tylko w tym telefonie.</p>
+    <p class="status" style="margin:0 0 6px">Darmowy klucz API utworzysz na <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--teal);font-weight:800">aistudio.google.com/apikey</a>. Klucz zostaje tylko w tym telefonie.</p>
     <label class="l" for="apiKey">Klucz API</label>
     <input id="apiKey" type="password" autocomplete="off" placeholder="AIza…">
     <label class="l" for="model">Model</label>
@@ -396,6 +402,7 @@ function colorFor(s) { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(
 function status(id, msg, err) { const e = $(id); e.textContent = msg || ''; e.classList.toggle('err', !!err); }
 let toastT = 0;
 function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
+if (window.DOMPurify) DOMPurify.addHook('afterSanitizeAttributes', n => { if (n.tagName === 'A') { n.setAttribute('target', '_blank'); n.setAttribute('rel', 'noopener'); } });
 function md(el, text) {
   if (window.marked && window.DOMPurify) el.innerHTML = DOMPurify.sanitize(marked.parse(text || ''), {FORBID_TAGS:['style','form','input','button','select','textarea','img','iframe'], FORBID_ATTR:['style','color','bgcolor']});
   else { el.textContent = text || ''; el.style.whiteSpace = 'pre-wrap'; }
@@ -404,7 +411,7 @@ function linkList(el, sources, max) {
   el.innerHTML = '';
   (sources || []).filter(s => s && /^https:\/\//.test(s.url)).slice(0, max).forEach((s, i) => {
     if (!i) el.append('Źródła: ');
-    const a = document.createElement('a'); a.href = s.url; a.textContent = s.title || s.url; el.append(a);
+    const a = document.createElement('a'); a.href = s.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = s.title || s.url; el.append(a);
   });
 }
 /* dwa kliknięcia zamiast okna potwierdzenia */
@@ -537,10 +544,12 @@ function applyTheme(g) {
     const t = gameTheme(g);
     r.setProperty('--hdr', t.main); r.setProperty('--red2', t.accent);
     if (A && A.setBarColor) A.setBarColor(t.main);
+    document.querySelector('meta[name=theme-color]').content = t.main;
     if (g.img) { img.src = g.img; img.classList.remove('hide'); } else img.classList.add('hide');
   } else {
     r.removeProperty('--hdr'); r.removeProperty('--red2');
     if (A && A.setBarColor) A.setBarColor('#a3162e');
+    document.querySelector('meta[name=theme-color]').content = '#a3162e';
     img.classList.add('hide'); img.removeAttribute('src');
   }
 }
@@ -893,6 +902,20 @@ window.__speech = ev => {
   else if (ev.type === 'end') setMic(false);
   else if (ev.type === 'error') { setMic(false); if (ev.text) toast(ev.text); }
 };
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (!(A && A.startSpeech) && SR) {
+  let rec = null;
+  $('mic').classList.remove('hide');
+  $('mic').onclick = () => {
+    if (listening) { if (rec) rec.stop(); setMic(false); return; }
+    speechBase = $('question').value.trim();
+    rec = new SR(); rec.lang = 'pl-PL'; rec.interimResults = true;
+    rec.onresult = e => { let fin = '', part = ''; for (const r of e.results) (r.isFinal ? (fin += r[0].transcript) : (part += r[0].transcript)); if (fin) window.__speech({type: 'final', text: fin}); else window.__speech({type: 'partial', text: part}); };
+    rec.onerror = e => window.__speech({type: 'error', text: e.error === 'not-allowed' ? 'Brak zgody na mikrofon' : ''});
+    rec.onend = () => setMic(false);
+    try { rec.start(); setMic(true); } catch (e) { setMic(false); }
+  };
+}
 if (A && A.startSpeech) {
   $('mic').classList.remove('hide');
   $('mic').onclick = () => {
@@ -1346,7 +1369,7 @@ $('gShareKey').onchange = () => {
   if ($('gShareKey').checked && !S.settings.key) { $('gShareKey').checked = false; toast('Najpierw wpisz własny klucz Gemini poniżej'); return; }
   shareKey($('gShareKey').checked);
 };
-const inviteText = () => 'Dołącz do mojej grupy „' + S.group.name + '” w aplikacji Sędzia planszówek. Kod grupy: ' + fmtCode(S.group.code) + '\nAplikacja: https://github.com/wronglogin/sedzia-planszowek/releases/latest/download/SedziaPlanszowek.apk';
+const inviteText = () => 'Dołącz do mojej grupy „' + S.group.name + '” w aplikacji Sędzia planszówek. Kod grupy: ' + fmtCode(S.group.code) + '\nAplikacja na Androida: https://github.com/wronglogin/sedzia-planszowek/releases/latest/download/SedziaPlanszowek.apk\nW przeglądarce: https://wronglogin.github.io/sedzia-planszowek/';
 $('gShare').onclick = () => { if (A && A.share) A.share(inviteText()); else $('gCopy').click(); };
 $('gCopy').onclick = async () => { try { await navigator.clipboard.writeText(fmtCode(S.group.code)); toast('Kod skopiowany'); } catch (e) { toast('Kod: ' + fmtCode(S.group.code)); } };
 $('gLeave').onclick = () => arm($('gLeave'), 'Na pewno opuścić? Kliknij ponownie', () => {

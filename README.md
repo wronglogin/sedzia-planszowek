@@ -2,7 +2,9 @@
 
 Aplikacja na Androida: zasady Twoich gier planszowych (z dodatkami), odpowiedzi na pytania o zasady przez Gemini, zapis rozgrywek i ranking graczy.
 
-**Pobierz najnowszą wersję:** https://github.com/wronglogin/sedzia-planszowek/releases/latest/download/SedziaPlanszowek.apk
+**W przeglądarce:** https://wronglogin.github.io/sedzia-planszowek/
+
+**Pobierz najnowszą wersję na Androida:** https://github.com/wronglogin/sedzia-planszowek/releases/latest/download/SedziaPlanszowek.apk
 
 ## Pierwsze uruchomienie
 1. Zainstaluj APK (zezwól na instalację z nieznanych źródeł).
