@@ -27,7 +27,12 @@ import androidx.webkit.WebViewAssetLoader;
 
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.Iterator;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -295,6 +300,47 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 if (recognizer != null) recognizer.stopListening();
             });
+        }
+
+        /** Zapytanie HTTP z pominięciem ograniczeń przeglądarki (CORS) – dla dostawców AI, którzy ich nie obsługują. */
+        @JavascriptInterface
+        public void http(String id, String method, String url, String headersJson, String body) {
+            new Thread(() -> {
+                int code = 0;
+                String text;
+                try {
+                    HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                    c.setRequestMethod(method);
+                    c.setConnectTimeout(20000);
+                    c.setReadTimeout(170000);
+                    JSONObject h = new JSONObject(headersJson == null || headersJson.isEmpty() ? "{}" : headersJson);
+                    for (Iterator<String> it = h.keys(); it.hasNext(); ) {
+                        String k = it.next();
+                        c.setRequestProperty(k, h.getString(k));
+                    }
+                    if (body != null && !body.isEmpty()) {
+                        c.setDoOutput(true);
+                        try (OutputStream os = c.getOutputStream()) {
+                            os.write(body.getBytes(StandardCharsets.UTF_8));
+                        }
+                    }
+                    code = c.getResponseCode();
+                    InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
+                    ByteArrayOutputStream buf = new ByteArrayOutputStream();
+                    if (in != null) {
+                        byte[] b = new byte[8192];
+                        int n;
+                        while ((n = in.read(b)) > 0) buf.write(b, 0, n);
+                        in.close();
+                    }
+                    text = buf.toString("UTF-8");
+                    c.disconnect();
+                } catch (Exception e) {
+                    code = 0;
+                    text = "{\"error\":{\"message\":" + JSONObject.quote("brak połączenia: " + e.getMessage()) + "}}";
+                }
+                js("window.__http && window.__http(" + JSONObject.quote(id) + "," + code + "," + JSONObject.quote(text) + ")");
+            }).start();
         }
 
         @JavascriptInterface

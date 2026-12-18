@@ -129,6 +129,17 @@ nav button[aria-current=true]{color:var(--red2)}
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:700;font-size:14px;z-index:20;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.on{opacity:1}
 .empty{color:var(--mute);margin:4px 0 12px}
+.ailist{display:flex;flex-direction:column;gap:10px}
+.aic{border:2px solid var(--line);border-radius:16px;padding:12px}
+.aic.on{border-color:var(--teal)}
+.aic .top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.aic .nm b{font-size:17px}.aic .nm small{display:block;color:var(--mute);font-size:13px}
+.tag{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:var(--soft);margin-left:6px;vertical-align:middle}
+.tag.free{background:light-dark(#dff5ef,#123a33);color:var(--teal)}.tag.paid{background:light-dark(#fde4e4,#3d1820);color:#c0392b}
+.aic .ord{display:flex;gap:4px}.aic .ord button{min-height:40px;padding:0 12px;background:var(--soft);color:var(--ink)}
+.aic .body{margin-top:10px}
+.aic .caps{font-size:12px;color:var(--mute);margin:6px 0 0}
+.who{font-size:12px;color:var(--mute);margin:10px 0 0;font-weight:800}
 .keybox{background:light-dark(#fff3d1,#3a2f18);border-radius:16px;padding:14px;margin-bottom:14px}
 .keybox a{color:var(--teal);font-weight:800}
 </style>
@@ -149,7 +160,7 @@ nav button[aria-current=true]{color:var(--red2)}
 <!-- ===== GRY ===== -->
 <section id="v-home">
   <div id="keyWarn" class="keybox hide">
-    <b>Brak klucza Gemini.</b> Żeby zadawać pytania i pobierać zasady, wklej darmowy klucz API w ustawieniach (⚙). Klucz utworzysz na <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.
+    <b>Brak asystenta AI.</b> Żeby zadawać pytania i pobierać zasady, dodaj klucz w ustawieniach (⚙ → Asystenci AI). Najprościej darmowy klucz Gemini z <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> albo Groq z <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>.
   </div>
   <div class="panel">
     <h2>Twoje gry</h2>
@@ -187,8 +198,9 @@ nav button[aria-current=true]{color:var(--red2)}
           <button id="send" class="pri">Zapytaj</button>
         </div>
       </div>
-      <label class="chk"><input type="checkbox" id="useWeb"> Sprawdź też w Google (wolniej)</label>
-      <div class="row"><button id="clearChat" class="sec" style="font-size:14px">Nowa rozmowa</button></div>
+      <label class="chk"><input type="checkbox" id="useWeb"> Sprawdź też w internecie (wolniej; Gemini i Claude)</label>
+      <div class="row" style="flex-wrap:nowrap;margin-bottom:10px"><label for="who" class="status" style="margin:0;flex:none">Odpowiada:</label><select id="who" style="min-height:44px;padding:8px 10px"></select></div>
+      <div class="row"><button id="askAll" class="sec" style="font-size:14px">Zapytaj wszystkich i porównaj</button><button id="clearChat" class="sec" style="font-size:14px">Nowa rozmowa</button></div>
       <p id="askStatus" class="status"></p>
     </div>
 
@@ -321,26 +333,16 @@ nav button[aria-current=true]{color:var(--red2)}
       <p style="margin:0 0 4px">Grupa: <b id="gTitle"></b></p>
       <p style="margin:0">Kod zaproszenia: <b id="gCodeShow" style="font-size:20px;letter-spacing:.04em"></b></p>
       <div class="row" style="margin-top:10px"><button id="gShare" class="ok">Wyślij kod</button><button id="gCopy" class="sec">Kopiuj kod</button></div>
-      <label class="chk"><input type="checkbox" id="gShareKey"> Udostępnij mój klucz Gemini grupie (inni nie muszą zakładać własnego)</label>
+      <label class="chk"><input type="checkbox" id="gShareKey"> Udostępnij moje klucze AI grupie (inni nie muszą zakładać własnych; przy płatnych – Claude, ChatGPT – zapytania innych idą na Twój rachunek)</label>
       <p id="gSync" class="status"></p>
       <button id="gLeave" class="danger" style="margin-top:8px">Opuść grupę</button>
     </div>
     <p id="gStatus" class="status"></p>
   </div>
   <div class="panel">
-    <h2>Gemini</h2>
-    <p id="sharedKeyNote" class="status hide" style="margin:0 0 6px;color:var(--teal);font-weight:800">Używasz klucza udostępnionego przez grupę. Możesz też wpisać własny.</p>
-    <p class="status" style="margin:0 0 6px">Darmowy klucz API utworzysz na <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--teal);font-weight:800">aistudio.google.com/apikey</a>. Klucz zostaje tylko w tym telefonie.</p>
-    <label class="l" for="apiKey">Klucz API</label>
-    <input id="apiKey" type="password" autocomplete="off" placeholder="AIza…">
-    <label class="l" for="model">Model</label>
-    <select id="model"></select>
-    <div class="row" style="margin-top:12px">
-      <button id="saveKey" class="pri">Zapisz i sprawdź</button>
-      <button id="loadModels" class="sec">Odśwież listę modeli</button>
-    </div>
-    <p id="keyStatus" class="status"></p>
-    <p class="status">Twoje limity i ich zużycie zobaczysz na <a href="https://aistudio.google.com/rate-limit" target="_blank" rel="noopener" style="color:var(--teal);font-weight:800">aistudio.google.com/rate-limit</a>. Limity liczą się na cały projekt Google, a nie na klucz.</p>
+    <h2>Asystenci AI</h2>
+    <p class="status" style="margin:0 0 12px">Dodaj klucz do jednego albo kilku dostawców. Na pytania odpowiada pierwszy włączony z listy, a gdy wyczerpie limit albo nie działa, odpowiada kolejny. Kolejność zmienisz strzałkami. Klucze zostają tylko na tym urządzeniu.</p>
+    <div id="aiList" class="ailist"></div>
   </div>
   <div class="panel">
     <h2>Kopia zapasowa</h2>
@@ -389,7 +391,25 @@ function saveLocal() {
   catch (e) { toast('Nie udało się zapisać – brak miejsca w pamięci aplikacji'); }
 }
 function save() { saveLocal(); if (window.__syncSoon) window.__syncSoon(); }
-const apiKey = () => S.settings.key || (window.__groupKey && window.__groupKey()) || '';
+/* ---------- dostawcy AI ---------- */
+const PROV = {
+  gemini: {name: 'Gemini', by: 'Google', tag: 'Darmowy', key: 'https://aistudio.google.com/apikey', ph: 'AIza…', search: true, def: 'gemini-flash-latest'},
+  groq: {name: 'Groq', by: 'bardzo szybki; Llama, GPT-OSS, Qwen', tag: 'Darmowy', key: 'https://console.groq.com/keys', ph: 'gsk_…', base: 'https://api.groq.com/openai/v1', prefer: [/gpt-oss-120b/, /llama-3\.3-70b/, /llama-4/, /llama/], skip: /whisper|tts|guard|playai|orpheus|compound|prompt-guard|allam/},
+  claude: {name: 'Claude', by: 'Anthropic', tag: 'Płatny', key: 'https://console.anthropic.com/settings/keys', ph: 'sk-ant-…', search: true, prefer: [/haiku/, /sonnet/]},
+  openrouter: {name: 'OpenRouter', by: 'setki modeli, część za darmo (:free)', tag: 'Darmowe modele', key: 'https://openrouter.ai/keys', ph: 'sk-or-…', base: 'https://openrouter.ai/api/v1', prefer: [/llama-3\.3-70b.*:free$/, /deepseek.*:free$/, /:free$/]},
+  mistral: {name: 'Mistral', by: 'Mistral AI, Francja', tag: 'Darmowy', key: 'https://console.mistral.ai/api-keys', ph: '…', base: 'https://api.mistral.ai/v1', def: 'mistral-small-latest', skip: /embed|moderation|ocr|voxtral|transcribe/},
+  openai: {name: 'ChatGPT', by: 'OpenAI', tag: 'Płatny', key: 'https://platform.openai.com/api-keys', ph: 'sk-…', base: 'https://api.openai.com/v1', prefer: [/^gpt-[\d.]+-mini$/, /^gpt-[\d.]+$/], keep: /^(gpt|o\d)/, skip: /audio|realtime|image|tts|transcribe|search|instruct|codex/},
+  custom: {name: 'Własny serwer', by: 'Ollama, LM Studio itp. (zgodny z OpenAI)', tag: 'Lokalny', key: '', ph: 'klucz (opcjonalnie)', needsBase: true, keyOptional: true}
+};
+S.settings.ai = S.settings.ai || {order: Object.keys(PROV), p: {}};
+Object.keys(PROV).forEach(id => { if (!S.settings.ai.order.includes(id)) S.settings.ai.order.push(id); S.settings.ai.p[id] = S.settings.ai.p[id] || {on: true, key: '', model: '', models: [], base: ''}; });
+if (S.settings.key && !S.settings.ai.p.gemini.key) { const g = S.settings.ai.p.gemini; g.key = S.settings.key; g.model = S.settings.model || ''; g.models = S.settings.models || []; delete S.settings.key; delete S.settings.model; delete S.settings.models; }
+const cfgOf = id => S.settings.ai.p[id];
+const groupKeys = () => (window.__groupKeys && window.__groupKeys()) || {};
+const pk = id => cfgOf(id).key || groupKeys()[id] || '';
+const provReady = id => cfgOf(id).on !== false && (PROV[id].needsBase ? !!cfgOf(id).base : !!pk(id));
+const aiReady = () => S.settings.ai.order.some(provReady);
+const apiKey = () => pk('gemini');
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const gameById = id => S.games.find(g => g.id === id);
 const playerById = id => S.players.find(p => p.id === id);
@@ -438,7 +458,7 @@ async function geminiOnce({contents, system, search = false, onText, maxTokens =
   const body = {contents, generationConfig: {maxOutputTokens: maxTokens, temperature: 0.3}};
   if (system) body.systemInstruction = {parts: [{text: system}]};
   if (search) body.tools = [{google_search: {}}];
-  const mdl = model || S.settings.model || DEFAULT_MODEL;
+  const mdl = model || cfgOf('gemini').model || DEFAULT_MODEL;
   let res;
   try {
     res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(mdl) + ':streamGenerateContent?alt=sse&key=' + encodeURIComponent(key), {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
@@ -486,8 +506,8 @@ async function geminiOnce({contents, system, search = false, onText, maxTokens =
 /* wyszukiwanie Google bywa niedostępne dla części modeli – wtedy próba bez niego */
 /* łańcuch modeli: wybrany, potem zapasowe – gdy któryś wyczerpie darmowy limit */
 function modelChain() {
-  const pref = S.settings.model || DEFAULT_MODEL;
-  const extra = (S.settings.models || []).filter(n => /flash/.test(n) && !/preview|exp|image|tts|live/.test(n));
+  const pref = cfgOf('gemini').model || DEFAULT_MODEL;
+  const extra = (cfgOf('gemini').models || []).filter(n => /flash/.test(n) && !/preview|exp|image|tts|live/.test(n));
   return [...new Set([pref, DEFAULT_MODEL, 'gemini-flash-lite-latest', ...extra])].slice(0, 5);
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -499,7 +519,7 @@ async function gemini(opts) {
       try {
         const r = await geminiOnce({...opts, model: m});
         r.model = m;
-        if (m !== (S.settings.model || DEFAULT_MODEL)) r.fallback = true;
+        if (m !== (cfgOf('gemini').model || DEFAULT_MODEL)) r.fallback = true;
         return r;
       } catch (e) {
         last = e;
@@ -518,6 +538,7 @@ async function gemini(opts) {
     }
   }
   if (last && last.status === 429) {
+    last.short = last.perDay ? 'dzienny limit wyczerpany (odnowi się o 9:00)' : last.zero ? 'model bez darmowego limitu' : 'limit wyczerpany';
     const who = last.model ? ' (model ' + last.model + ')' : '';
     last.message = last.perDay
       ? 'Dzienny darmowy limit Gemini wyczerpany' + who + '. Odnowi się o 9:00 rano (północ czasu USA). Limity liczą się na cały projekt Google – jeśli tego samego projektu używa też Luna, dzielicie limit.'
@@ -536,6 +557,146 @@ async function geminiMaybeSearch(opts) {
     throw e;
   }
 }
+/* ---------- zapytania do innych dostawców (Groq, Claude, OpenRouter, Mistral, ChatGPT, własny) ---------- */
+let httpSeq = 0; const httpWait = {};
+window.__http = (id, status, text) => { const f = httpWait[id]; if (f) { delete httpWait[id]; f({status, text}); } };
+function nativeHttp(method, url, headers, body) {
+  return new Promise((res, rej) => {
+    const id = String(++httpSeq); httpWait[id] = res;
+    A.http(id, method, url, JSON.stringify(headers || {}), body != null ? JSON.stringify(body) : '');
+    setTimeout(() => { if (httpWait[id]) { delete httpWait[id]; rej(new Error('Serwer nie odpowiedział w czasie.')); } }, 180000);
+  });
+}
+async function httpJSON(url, {method = 'POST', headers = {}, body} = {}) {
+  let status, text;
+  try {
+    const r = await fetch(url, {method, headers, body: body != null ? JSON.stringify(body) : undefined});
+    status = r.status; text = await r.text();
+  } catch (e) {
+    if (A && A.http) ({status, text} = await nativeHttp(method, url, headers, body));
+    else throw new Error('brak połączenia albo ten dostawca nie przyjmuje zapytań z przeglądarki (w aplikacji na Androida zadziała)');
+  }
+  let j = null; try { j = JSON.parse(text); } catch (e) {}
+  return {status, j, text};
+}
+function provErr(id, status, msg) {
+  msg = typeof msg === 'string' ? msg : JSON.stringify(msg || '');
+  const e = new Error(
+    status === 401 || status === 403 ? 'nieprawidłowy klucz albo brak dostępu' :
+    status === 429 ? 'wyczerpany limit (' + msg.slice(0, 120) + ')' :
+    status === 413 || /context|too long|too large|maximum.*tokens|reduce/i.test(msg) ? 'zasady są za długie dla tego modelu' :
+    status === 404 ? 'model niedostępny – wybierz inny w ustawieniach' :
+    status === 402 ? 'brak środków na koncie' :
+    'błąd ' + status + ': ' + msg.slice(0, 160));
+  e.status = status; e.raw = msg; return e;
+}
+const provBase = id => (PROV[id].base || cfgOf(id).base || '').replace(/\/+$/, '');
+async function listModels(id) {
+  if (id === 'gemini') return loadGeminiModels(pk('gemini'));
+  if (id === 'claude') {
+    const {status, j, text} = await httpJSON('https://api.anthropic.com/v1/models?limit=100', {method: 'GET', headers: claudeHeaders()});
+    if (status !== 200) throw provErr(id, status, (j && j.error && j.error.message) || text);
+    return (j.data || []).map(m => m.id);
+  }
+  const headers = {}; if (pk(id)) headers.Authorization = 'Bearer ' + pk(id);
+  const {status, j, text} = await httpJSON(provBase(id) + '/models', {method: 'GET', headers});
+  if (status !== 200) throw provErr(id, status, (j && j.error && (j.error.message || j.error)) || text);
+  const P = PROV[id];
+  let ids = (j.data || j.models || []).map(m => m.id || m.name).filter(Boolean);
+  if (P.keep) ids = ids.filter(x => P.keep.test(x));
+  if (P.skip) ids = ids.filter(x => !P.skip.test(x));
+  if (id === 'openrouter') ids.sort((a, b) => (b.endsWith(':free') - a.endsWith(':free')) || a.localeCompare(b));
+  else ids.sort();
+  return ids.slice(0, 400);
+}
+function pickModel(id, list) {
+  for (const re of PROV[id].prefer || []) { const m = list.find(x => re.test(x)); if (m) return m; }
+  return list[0] || '';
+}
+async function ensureModel(id) {
+  const c = cfgOf(id);
+  if (c.model) return c.model;
+  if (PROV[id].def) return PROV[id].def;
+  if (!c.models || !c.models.length) { c.models = await listModels(id); saveLocal(); }
+  const m = pickModel(id, c.models);
+  if (!m) throw new Error('brak dostępnych modeli');
+  return m;
+}
+function claudeHeaders() { return {'Content-Type': 'application/json', 'x-api-key': pk('claude'), 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true'}; }
+async function callClaude({contents, system, search, maxTokens = 8192, onText}) {
+  const model = await ensureModel('claude');
+  const messages = contents.map(m => ({role: m.role === 'model' ? 'assistant' : 'user', content: m.parts.map(p => p.inline_data ? {type: 'image', source: {type: 'base64', media_type: p.inline_data.mime_type, data: p.inline_data.data}} : {type: 'text', text: p.text})}));
+  const body = {model, max_tokens: Math.min(maxTokens, 16000), messages};
+  if (system) body.system = system;
+  if (search) body.tools = [{type: 'web_search_20250305', name: 'web_search', max_uses: 3}];
+  let {status, j, text} = await httpJSON('https://api.anthropic.com/v1/messages', {headers: claudeHeaders(), body});
+  let noSearch = false;
+  if (status === 400 && search) { delete body.tools; noSearch = true; ({status, j, text} = await httpJSON('https://api.anthropic.com/v1/messages', {headers: claudeHeaders(), body})); }
+  if (status !== 200) throw provErr('claude', status, (j && j.error && j.error.message) || text);
+  const blocks = (j.content || []).filter(b => b.type === 'text');
+  const out = blocks.map(b => b.text).join('');
+  const sources = [];
+  blocks.forEach(b => (b.citations || []).forEach(c => { if (c.url && !sources.some(s => s.url === c.url)) sources.push({url: c.url, title: c.title || c.url}); }));
+  if (onText) onText(out);
+  return {text: out, sources, truncated: j.stop_reason === 'max_tokens', model, noSearch};
+}
+async function callOAI(id, {contents, system, maxTokens = 8192, onText}) {
+  const model = await ensureModel(id);
+  const messages = [];
+  if (system) messages.push({role: 'system', content: system});
+  for (const m of contents) {
+    const role = m.role === 'model' ? 'assistant' : 'user';
+    const imgs = m.parts.filter(p => p.inline_data), txt = m.parts.filter(p => p.text).map(p => p.text).join('\n');
+    messages.push(imgs.length ? {role, content: [...imgs.map(p => ({type: 'image_url', image_url: {url: 'data:' + p.inline_data.mime_type + ';base64,' + p.inline_data.data}})), {type: 'text', text: txt}]} : {role, content: txt});
+  }
+  const headers = {'Content-Type': 'application/json'};
+  if (pk(id)) headers.Authorization = 'Bearer ' + pk(id);
+  if (id === 'openrouter') { headers['HTTP-Referer'] = 'https://wronglogin.github.io/sedzia-planszowek/'; headers['X-Title'] = 'Sedzia planszowek'; }
+  const body = {model, messages};
+  if (id === 'openai') body.max_completion_tokens = Math.min(maxTokens, 16000);
+  else { body.max_tokens = Math.min(maxTokens, 8192); body.temperature = 0.3; }
+  const {status, j, text} = await httpJSON(provBase(id) + '/chat/completions', {headers, body});
+  if (status !== 200) throw provErr(id, status, (j && j.error && (j.error.message || j.error)) || text);
+  const ch = j.choices && j.choices[0];
+  let out = (ch && ch.message && ch.message.content) || '';
+  if (Array.isArray(out)) out = out.map(x => x.text || '').join('');
+  out = out.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+  if (onText) onText(out);
+  return {text: out, sources: [], truncated: !!ch && ch.finish_reason === 'length', model};
+}
+async function callProvider(id, opts) {
+  if (id === 'gemini') return geminiMaybeSearch(opts);
+  if (id === 'claude') return callClaude(opts);
+  return callOAI(id, opts);
+}
+/* opts.only – jeden dostawca; opts.search – woli dostawców z wyszukiwaniem; opts.searchOnly – tylko ci z wyszukiwaniem */
+function aiChain(opts) {
+  let ids = S.settings.ai.order.filter(provReady);
+  if (opts.only) ids = ids.filter(i => i === opts.only);
+  if (opts.searchOnly) ids = ids.filter(i => PROV[i].search);
+  else if (opts.search) ids = [...ids.filter(i => PROV[i].search), ...ids.filter(i => !PROV[i].search)];
+  return ids;
+}
+async function ai(opts) {
+  const ids = aiChain(opts);
+  if (!ids.length) throw new Error(opts.only ? 'Ten asystent nie jest skonfigurowany.' : 'Brak asystenta AI. Dodaj klucz w ustawieniach (⚙ → Asystenci AI).');
+  const errs = [], shortErrs = [];
+  for (const id of ids) {
+    const search = !!opts.search && !!PROV[id].search;
+    try {
+      const r = await callProvider(id, {...opts, search});
+      if (!r.text || !r.text.trim()) throw new Error('pusta odpowiedź');
+      r.provider = id;
+      if (opts.search && !search) r.noSearch = true;
+      r.label = PROV[id].name + (r.model ? ' · ' + r.model : '');
+      if (shortErrs.length) r.fallbackFrom = shortErrs;
+      return r;
+    } catch (e) { errs.push(PROV[id].name + ': ' + e.message); shortErrs.push(PROV[id].name + ' – ' + (e.short || e.message.split('\n')[0].slice(0, 80))); }
+  }
+  const err = new Error(errs.length > 1 ? 'Żaden asystent nie odpowiedział:\n' + errs.join('\n') : errs[0]);
+  throw err;
+}
+
 const userMsg = (text, images) => ({role: 'user', parts: [...(images || []).map(im => ({inline_data: im})), {text}]});
 
 /* ---------- prompty zasad ---------- */
@@ -570,14 +731,14 @@ Struktura (pomiń sekcje, których dodatek nie ma):
 ${STYLE_NOTE}`;
 
 async function fetchRules(prompt, onProgress) {
-  let r = await geminiMaybeSearch({contents: [userMsg(prompt)], search: true, maxTokens: 32768, onText: t => onProgress(t)});
+  let r = await ai({contents: [userMsg(prompt)], search: true, maxTokens: 32768, onText: t => onProgress(t)});
   let text = r.text;
   const sources = r.sources, noSearch = r.noSearch;
   for (let i = 0; i < 2 && r.truncated; i++) {
-    r = await gemini({contents: [userMsg(prompt), {role: 'model', parts: [{text}]}, userMsg('Kontynuuj dokładnie od miejsca, w którym przerwałeś. Nie powtarzaj tego, co już napisałeś.')], maxTokens: 32768, onText: t => onProgress(text + t)});
+    r = await ai({only: r.provider, contents: [userMsg(prompt), {role: 'model', parts: [{text}]}, userMsg('Kontynuuj dokładnie od miejsca, w którym przerwałeś. Nie powtarzaj tego, co już napisałeś.')], maxTokens: 32768, onText: t => onProgress(text + t)});
     text += r.text;
   }
-  if (noSearch) text = '> Uwaga: wyszukiwanie Google nie było dostępne – zasady spisane z wiedzy modelu, warto je sprawdzić.\n\n' + text;
+  if (noSearch) text = '> Uwaga: wyszukiwanie w internecie nie było dostępne – zasady spisane z wiedzy modelu, warto je sprawdzić.\n\n' + text;
   return {text: text.trim(), sources};
 }
 
@@ -657,9 +818,9 @@ async function findArt(id, force) {
   artBusy.add(id);
   let found = '', theme = null;
   try {
-    if (force && apiKey()) {
+    if (force && aiChain({searchOnly: true}).length) {
       try {
-        const r = await geminiMaybeSearch({contents: [userMsg(ART_PROMPT(g0.name))], search: true, maxTokens: 4096});
+        const r = await ai({contents: [userMsg(ART_PROMPT(g0.name))], search: true, searchOnly: true, maxTokens: 4096});
         const j = parseJSON(r.text) || {};
         if (j.theme && validHex(j.theme.main)) theme = {main: j.theme.main, accent: validHex(j.theme.accent) ? j.theme.accent : j.theme.main};
         for (const u of (Array.isArray(j.images) ? j.images : []).slice(0, 5)) if (await tryImg(u)) { found = u; break; }
@@ -705,7 +866,7 @@ function show(v, push = true) {
   $('back').classList.toggle('hide', stack.length <= 1);
   const navMap = {home: 'nGames', game: 'nGames', plays: 'nPlays', playForm: 'nPlays', rank: 'nRank'};
   ['nGames', 'nPlays', 'nRank'].forEach(n => $(n).setAttribute('aria-current', navMap[v] === n));
-  const titles = {home: ['Sędzia planszówek', 'Zasady Twoich gier, statystyki i odpowiedzi na pytania przy stole'], plays: ['Rozgrywki', 'Historia Waszych gier'], rank: ['Ranking', 'Kto wygrywa najczęściej'], settings: ['Ustawienia', 'Klucz Gemini i kopia zapasowa'], playForm: [pfEditId ? 'Edytuj rozgrywkę' : 'Nowa rozgrywka', 'Kto grał i kto wygrał']};
+  const titles = {home: ['Sędzia planszówek', 'Zasady Twoich gier, statystyki i odpowiedzi na pytania przy stole'], plays: ['Rozgrywki', 'Historia Waszych gier'], rank: ['Ranking', 'Kto wygrywa najczęściej'], settings: ['Ustawienia', 'Grupa, asystenci AI i kopia zapasowa'], playForm: [pfEditId ? 'Edytuj rozgrywkę' : 'Nowa rozgrywka', 'Kto grał i kto wygrał']};
   applyTheme(v === 'game' && cur ? cur : null);
   if (v === 'game' && cur) { $('title').textContent = cur.name; $('sub').textContent = 'Zapytaj sędziego o dowolną zasadę'; }
   else if (titles[v]) { $('title').textContent = titles[v][0]; $('sub').textContent = titles[v][1]; }
@@ -744,13 +905,13 @@ function renderList() {
   add.onclick = () => { $('addPanel').scrollIntoView({behavior: 'smooth'}); $('newName').focus(); };
   list.append(add);
   $('emptyMsg').classList.toggle('hide', S.games.length > 0);
-  $('keyWarn').classList.toggle('hide', !!apiKey());
+  $('keyWarn').classList.toggle('hide', aiReady());
 }
 
 async function createGame(fetchWeb) {
   const name = $('newName').value.trim();
   if (!name) { status('addStatus', 'Wpisz nazwę gry.', true); $('newName').focus(); return; }
-  if (fetchWeb && !apiKey()) { status('addStatus', 'Najpierw wklej klucz Gemini w ustawieniach (⚙).', true); return; }
+  if (fetchWeb && !aiReady()) { status('addStatus', 'Najpierw dodaj asystenta AI w ustawieniach (⚙).', true); return; }
   const g = {id: uid(), name, rules: '', sources: [], exps: [], created: Date.now(), updated: Date.now()};
   S.games.push(g); save(); $('newName').value = '';
   if (!fetchWeb) { status('addStatus', ''); queueArt(g.id); openGame(g.id, 'rules'); return; }
@@ -776,7 +937,7 @@ function openGame(id, t) {
   chat = (S.qa[cur.id] || []).slice(-6).flatMap(x => [{role: 'user', content: x.q}, {role: 'model', content: x.a, sources: x.sources || []}]);
   if (stack[stack.length - 1] !== 'game') stack.push('game');
   show('game', false);
-  renderExpChips(); renderChat(); renderHints();
+  renderExpChips(); renderChat(); renderHints(); refreshWho();
   setTab(t || ((cur.rules || '').length ? 'ask' : 'rules'));
 }
 function setTab(t) {
@@ -829,7 +990,7 @@ function renderExpChips() {
 async function createExp(fetchWeb) {
   const name = $('expName').value.trim();
   if (!name) { status('rulesStatus', 'Wpisz nazwę dodatku.', true); $('expName').focus(); return; }
-  if (fetchWeb && !apiKey()) { status('rulesStatus', 'Najpierw wklej klucz Gemini w ustawieniach (⚙).', true); return; }
+  if (fetchWeb && !aiReady()) { status('rulesStatus', 'Najpierw dodaj asystenta AI w ustawieniach (⚙).', true); return; }
   const e = {id: uid(), name, rules: '', sources: [], on: true, created: Date.now(), updated: Date.now()};
   cur.exps.push(e); save(); $('expName').value = '';
   sel = e.id; renderSrcTabs(); renderRules(); renderExpChips();
@@ -855,6 +1016,7 @@ function renderHints() {
 function bubble(m) {
   if (m.role === 'user') { const d = document.createElement('div'); d.className = 'q'; d.textContent = m.content; return d; }
   const d = document.createElement('div'); d.className = 'a';
+  if (m.label) { const l = document.createElement('p'); l.className = 'who'; l.textContent = m.label; d.append(l); }
   const w = document.createElement('div'); w.className = 'md'; md(w, m.content || '_Myślę…_'); d.append(w);
   if (m.sources && m.sources.length) { const p = document.createElement('p'); p.className = 'src'; linkList(p, m.sources, 5); d.append(p); }
   m._el = w; return d;
@@ -873,35 +1035,72 @@ function judgeSystem(withWeb) {
 ${cur.rules || '(brak zapisanych zasad – odpowiadaj z własnej wiedzy i zaznacz to)'}
 </zasady_podstawowe>${expRules}`;
 }
+function answerNote(r) {
+  return (r.noSearch ? '\n\n_(Ten asystent nie szuka w internecie – odpowiedź tylko z zapisanych zasad.)_' : '')
+    + (r.fallback ? '\n\n_(Gemini: zapasowy model ' + r.model + ', bo wybrany wyczerpał limit.)_' : '')
+    + (r.fallbackFrom ? '\n\n_(Nie odpowiedział: ' + r.fallbackFrom.join('; ') + '.)_' : '');
+}
+function askContents(q) {
+  const prev = chat.filter(m => m.content && !m.compare).slice(-8);
+  const contents = [...prev.map(m => ({role: m.role, parts: [{text: m.content}]})), userMsg(q)];
+  while (contents.length && contents[0].role !== 'user') contents.shift();
+  return contents;
+}
+function storeQA(game, q, a, sources) {
+  const qa = S.qa[game.id] = S.qa[game.id] || [];
+  qa.push({q, a, sources: (sources || []).slice(0, 5), t: Date.now()});
+  if (qa.length > 30) S.qa[game.id] = qa.slice(-30);
+  saveLocal();
+}
 async function ask() {
   const q = $('question').value.trim();
   if (!q || busy) return;
-  if (!apiKey()) { status('askStatus', 'Najpierw wklej klucz Gemini w ustawieniach (⚙).', true); return; }
-  const withWeb = $('useWeb').checked;
-  busy = true; $('send').disabled = true; status('askStatus', withWeb ? 'Sprawdzam zasady i szukam w Google…' : 'Sprawdzam zasady…');
+  if (!aiReady()) { status('askStatus', 'Najpierw dodaj asystenta AI w ustawieniach (⚙).', true); return; }
+  const withWeb = $('useWeb').checked, only = $('who').value || undefined;
+  busy = true; $('send').disabled = $('askAll').disabled = true; status('askStatus', withWeb ? 'Sprawdzam zasady i szukam w internecie…' : 'Sprawdzam zasady…');
   $('question').value = ''; stopSpeech();
-  const prev = chat.filter(m => m.content).slice(-8);
+  const contents = askContents(q);
   const um = {role: 'user', content: q}, ans = {role: 'model', content: ''};
   chat.push(um, ans); renderHints();
   $('chat').append(bubble(um)); const ansEl = bubble(ans); $('chat').append(ansEl);
   ansEl.scrollIntoView({behavior: 'smooth', block: 'start'});
-  const contents = [...prev.map(m => ({role: m.role, parts: [{text: m.content}]})), userMsg(q)];
-  while (contents.length && contents[0].role !== 'user') contents.shift();
   let raf = 0; const game = cur;
   try {
-    const r = await geminiMaybeSearch({contents, system: judgeSystem(withWeb), search: withWeb, maxTokens: 8192, onWait: t => status('askStatus', t ? 'Limit zapytań na minutę – ponawiam za ' + t + ' s…' : 'Sprawdzam zasady…'), onText: t => { ans.content = t; if (!raf) raf = requestAnimationFrame(() => { raf = 0; md(ans._el, ans.content); }); }});
-    ans.content = r.text + (r.noSearch ? '\n\n_(Wyszukiwanie Google nie było dostępne – odpowiedź tylko z zapisanych zasad.)_' : '') + (r.fallback ? '\n\n_(Odpowiedział zapasowy model ' + r.model + ', bo wybrany wyczerpał limit.)_' : '');
-    ans.sources = r.sources;
+    const r = await ai({only, contents, system: judgeSystem(withWeb), search: withWeb, maxTokens: 8192, onWait: t => status('askStatus', t ? 'Limit zapytań na minutę – ponawiam za ' + t + ' s…' : 'Sprawdzam zasady…'), onText: t => { ans.content = t; if (!raf) raf = requestAnimationFrame(() => { raf = 0; md(ans._el, ans.content); }); }});
+    ans.content = r.text + answerNote(r); ans.sources = r.sources; ans.label = r.label;
     ansEl.replaceWith(bubble(ans));
     status('askStatus', '');
-    const qa = S.qa[game.id] = S.qa[game.id] || [];
-    qa.push({q, a: ans.content, sources: r.sources.slice(0, 5), t: Date.now()});
-    if (qa.length > 30) S.qa[game.id] = qa.slice(-30);
-    saveLocal();
+    storeQA(game, q, ans.content, r.sources);
   } catch (e) {
     ans.content = '_Nie udało się uzyskać odpowiedzi._'; md(ans._el, ans.content);
     status('askStatus', e.message, true); $('question').value = q;
-  } finally { busy = false; $('send').disabled = false; }
+  } finally { busy = false; $('send').disabled = $('askAll').disabled = false; }
+}
+/* to samo pytanie do wszystkich skonfigurowanych asystentów naraz */
+async function askAll() {
+  const q = $('question').value.trim();
+  if (!q) { status('askStatus', 'Najpierw wpisz pytanie.', true); $('question').focus(); return; }
+  if (busy) return;
+  const ids = S.settings.ai.order.filter(provReady);
+  if (ids.length < 2) { status('askStatus', 'Do porównania potrzeba co najmniej dwóch asystentów w ustawieniach.', true); return; }
+  const withWeb = $('useWeb').checked;
+  busy = true; $('send').disabled = $('askAll').disabled = true; status('askStatus', 'Pytam ' + ids.length + ' asystentów…');
+  $('question').value = ''; stopSpeech();
+  const contents = askContents(q), game = cur, system = judgeSystem(withWeb);
+  const um = {role: 'user', content: q}; chat.push(um); renderHints(); $('chat').append(bubble(um));
+  let first = null;
+  await Promise.all(ids.map(async id => {
+    const ans = {role: 'model', content: '', label: PROV[id].name, compare: true};
+    chat.push(ans); const el = bubble(ans); $('chat').append(el);
+    try {
+      const r = await ai({only: id, contents, system, search: withWeb, maxTokens: 8192});
+      ans.content = r.text + answerNote(r); ans.sources = r.sources; ans.label = r.label;
+      if (!first) { first = ans; ans.compare = false; storeQA(game, q, '**' + r.label + ':** ' + r.text, r.sources); }
+    } catch (e) { ans.content = '_Nie odpowiedział: ' + e.message.replace(/^[^:]+: /, '') + '_'; }
+    el.replaceWith(bubble(ans));
+  }));
+  status('askStatus', '');
+  busy = false; $('send').disabled = $('askAll').disabled = false;
 }
 
 /* ---------- zdjęcia ---------- */
@@ -919,14 +1118,14 @@ async function toInline(file) {
 }
 async function addPhotos(files) {
   if (!files.length) return;
-  if (!apiKey()) { status('rulesStatus', 'Najpierw wklej klucz Gemini w ustawieniach (⚙).', true); return; }
+  if (!aiReady()) { status('rulesStatus', 'Najpierw dodaj asystenta AI w ustawieniach (⚙).', true); return; }
   const t = target(), all = [...files], BATCH = 5; let added = '';
   try {
     for (let i = 0; i < all.length; i += BATCH) {
       const part = all.slice(i, i + BATCH);
       status('rulesStatus', `Odczytuję zdjęcia ${i + 1}–${i + part.length} z ${all.length}…`);
       const images = await Promise.all(part.map(toInline));
-      const r = await gemini({contents: [userMsg(`To zdjęcia stron instrukcji ${t.photoWhat}. Odczytaj z nich zasady i spisz je wiernie po polsku w Markdown (przetłumacz, jeśli są w innym języku). Zachowaj wszystkie szczegóły, liczby, wyjątki i przykłady. Opisz słowami ważne ilustracje i diagramy. Przy terminach z gry podawaj oryginalną nazwę w nawiasie. Zwróć tylko treść zasad, bez wstępu.`, images)], maxTokens: 32768});
+      const r = await ai({contents: [userMsg(`To zdjęcia stron instrukcji ${t.photoWhat}. Odczytaj z nich zasady i spisz je wiernie po polsku w Markdown (przetłumacz, jeśli są w innym języku). Zachowaj wszystkie szczegóły, liczby, wyjątki i przykłady. Opisz słowami ważne ilustracje i diagramy. Przy terminach z gry podawaj oryginalną nazwę w nawiasie. Zwróć tylko treść zasad, bez wstępu.`, images)], maxTokens: 32768});
       added += '\n\n' + r.text.trim();
     }
     appendRules(t, 'Ze zdjęć instrukcji', added.trim());
@@ -934,7 +1133,7 @@ async function addPhotos(files) {
   } catch (e) { status('rulesStatus', e.message, true); }
 }
 async function webUpdate(replace) {
-  if (!apiKey()) { status('rulesStatus', 'Najpierw wklej klucz Gemini w ustawieniach (⚙).', true); return; }
+  if (!aiReady()) { status('rulesStatus', 'Najpierw dodaj asystenta AI w ustawieniach (⚙).', true); return; }
   const t = target();
   $('webAppend').disabled = $('webReplace').disabled = true;
   try {
@@ -1134,44 +1333,95 @@ function refreshAfterPlays() {
 
 /* ---------- ustawienia ---------- */
 function renderSettings() {
-  $('apiKey').value = S.settings.key || '';
-  $('sharedKeyNote').classList.toggle('hide', !(!S.settings.key && window.__groupKey && window.__groupKey()));
   $('dbUrl').value = dbUrl();
   renderGroup();
-  fillModels(S.settings.models || []);
+  renderAI();
 }
-function fillModels(list) {
-  const s = $('model'), curM = S.settings.model || DEFAULT_MODEL;
-  const names = [...new Set([DEFAULT_MODEL, ...list, curM])];
-  s.innerHTML = names.map(n => `<option value="${esc(n)}">${esc(n)}${n === DEFAULT_MODEL ? ' (zalecany, zawsze najnowszy Flash)' : ''}</option>`).join('');
-  s.value = curM;
-}
-async function loadModels(key) {
+async function loadGeminiModels(key) {
   const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=' + encodeURIComponent(key));
   if (!res.ok) { let m = ''; try { m = (await res.json()).error.message; } catch (e) {} throw new Error(geminiError(res.status, m)); }
   const j = await res.json();
   return (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent') && /gemini/.test(m.name) && !/image|tts|audio|live|embedding|robotics|computer/i.test(m.name)).map(m => m.name.replace(/^models\//, '')).sort().reverse();
 }
-$('saveKey').onclick = async () => {
-  const key = $('apiKey').value.trim();
-  if (!key && !apiKey()) { status('keyStatus', 'Wklej klucz API.', true); return; }
-  S.settings.key = key; S.settings.model = $('model').value || DEFAULT_MODEL; save();
-  status('keyStatus', 'Sprawdzam klucz…');
-  try {
-    const r = await gemini({contents: [userMsg('Odpowiedz jednym słowem: OK')], maxTokens: 256});
-    if (S.group && $('gShareKey').checked && key) shareKey(true);
-    status('keyStatus', 'Działa! Gemini odpowiada' + (r.text ? ': ' + r.text.trim().slice(0, 20) : '.'));
-    try { S.settings.models = await loadModels(apiKey()); saveLocal(); fillModels(S.settings.models); } catch (e) {}
-  } catch (e) { status('keyStatus', e.message, true); }
-};
-$('loadModels').onclick = async () => {
-  const key = $('apiKey').value.trim() || S.settings.key;
-  if (!key) { status('keyStatus', 'Najpierw wklej klucz API.', true); return; }
-  status('keyStatus', 'Pobieram listę modeli…');
-  try { S.settings.models = await loadModels(key); save(); fillModels(S.settings.models); status('keyStatus', 'Lista modeli odświeżona (' + S.settings.models.length + ').'); }
-  catch (e) { status('keyStatus', e.message, true); }
-};
-$('model').onchange = () => { S.settings.model = $('model').value; save(); toast('Model: ' + S.settings.model); };
+const aiOpen = {};
+function renderAI() {
+  const box = $('aiList'); box.innerHTML = '';
+  const order = S.settings.ai.order, gk = groupKeys();
+  order.forEach((id, idx) => {
+    const P = PROV[id], c = cfgOf(id), ready = provReady(id);
+    const card = document.createElement('div'); card.className = 'aic' + (ready ? ' on' : '');
+    const tagCls = /Darmow/.test(P.tag) ? 'tag free' : /Płatny/.test(P.tag) ? 'tag paid' : 'tag';
+    const pos = ready ? (order.filter(provReady).indexOf(id) + 1) + '. ' : '';
+    card.innerHTML = `<div class="top"><div class="nm"><b>${esc(pos + P.name)}</b><span class="${tagCls}">${esc(P.tag)}</span><small>${esc(P.by)}</small></div>
+      <div class="ord"><button data-a="up" aria-label="Wyżej">▲</button><button data-a="down" aria-label="Niżej">▼</button></div></div>
+      <p class="caps">${P.search ? 'szukanie w internecie ✓ · ' : ''}zdjęcia instrukcji ✓${!c.key && gk[id] ? ' · <b style="color:var(--teal)">klucz od grupy</b>' : ''}</p>
+      <div class="row" style="margin-top:8px"><button class="sec" data-a="toggle" style="font-size:14px">${aiOpen[id] ? 'Zwiń' : (c.key || c.base ? 'Ustawienia' : 'Dodaj klucz')}</button>
+      ${(c.key || c.base || gk[id]) ? `<button class="chip" data-a="on" aria-pressed="${c.on !== false}">${c.on !== false ? 'Włączony' : 'Wyłączony'}</button>` : ''}</div>
+      <div class="body ${aiOpen[id] ? '' : 'hide'}">
+        ${P.needsBase ? `<label class="l">Adres serwera (np. http://192.168.1.50:11434/v1)</label><input type="text" data-f="base" autocomplete="off" autocapitalize="none" value="${esc(c.base)}">` : ''}
+        <label class="l">Klucz API${P.keyOptional ? ' (jeśli serwer wymaga)' : ''}</label>
+        <input type="password" data-f="key" autocomplete="off" placeholder="${esc(P.ph)}" value="${esc(c.key)}">
+        ${P.key ? `<p class="status" style="margin:6px 0 0">Klucz utworzysz na <a href="${esc(P.key)}" target="_blank" rel="noopener" style="color:var(--teal);font-weight:800">${esc(P.key.replace(/^https:\/\//, ''))}</a></p>` : ''}
+        <label class="l">Model</label>
+        <select data-f="model"></select>
+        <div class="row" style="margin-top:12px"><button class="pri" data-a="save">Zapisz i sprawdź</button><button class="sec" data-a="models">Pobierz listę modeli</button></div>
+        ${id === 'gemini' ? '<p class="status">Limity i ich zużycie: <a href="https://aistudio.google.com/rate-limit" target="_blank" rel="noopener" style="color:var(--teal);font-weight:800">aistudio.google.com/rate-limit</a>. Liczą się na cały projekt Google, nie na klucz.</p>' : ''}
+        ${id === 'custom' ? '<p class="status">Np. Ollama na komputerze w domu – działa bez limitów i za darmo, ale tylko w Twojej sieci Wi-Fi. Na Androidzie adres http działa, w przeglądarce może zostać zablokowany.</p>' : ''}
+        <p class="status" data-f="st"></p>
+      </div>`;
+    const sel = card.querySelector('[data-f=model]');
+    const models = [...new Set([...(P.def ? [P.def] : []), ...(c.models || []), ...(c.model ? [c.model] : [])])];
+    sel.innerHTML = `<option value="">${esc(P.def ? 'Domyślny (' + P.def + ')' : models.length ? 'Automatycznie (' + pickModel(id, c.models || []) + ')' : 'Automatycznie – pobierz listę modeli')}</option>` + models.filter(m => m !== P.def).map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('');
+    sel.value = c.model || '';
+    const st = card.querySelector('[data-f=st]');
+    const say = (m, err) => { st.textContent = m; st.classList.toggle('err', !!err); };
+    const readFields = () => {
+      c.key = card.querySelector('[data-f=key]').value.trim();
+      const b = card.querySelector('[data-f=base]'); if (b) c.base = b.value.trim();
+      c.model = sel.value;
+    };
+    sel.onchange = () => { c.model = sel.value; saveLocal(); };
+    card.querySelectorAll('button[data-a]').forEach(btn => btn.onclick = async () => {
+      const a = btn.dataset.a;
+      if (a === 'toggle') { aiOpen[id] = !aiOpen[id]; renderAI(); return; }
+      if (a === 'on') { c.on = c.on === false; saveLocal(); renderAI(); refreshWho(); return; }
+      if (a === 'up' || a === 'down') {
+        const i = order.indexOf(id), j = a === 'up' ? i - 1 : i + 1;
+        if (j < 0 || j >= order.length) return;
+        [order[i], order[j]] = [order[j], order[i]]; saveLocal(); renderAI(); refreshWho(); return;
+      }
+      if (a === 'models') {
+        readFields(); saveLocal(); say('Pobieram listę modeli…');
+        try { c.models = await listModels(id); saveLocal(); aiOpen[id] = true; renderAI(); toast(PROV[id].name + ': ' + c.models.length + ' modeli'); }
+        catch (e) { say(e.message, true); }
+        return;
+      }
+      if (a === 'save') {
+        readFields(); c.on = true; saveLocal();
+        if (!provReady(id)) { say(P.needsBase ? 'Wpisz adres serwera.' : 'Wklej klucz API.', true); return; }
+        say('Sprawdzam…');
+        try {
+          if (!c.models || !c.models.length) { try { c.models = await listModels(id); } catch (e) {} }
+          const r = await callProvider(id, {contents: [userMsg('Odpowiedz jednym słowem: OK')], maxTokens: 512});
+          saveLocal(); refreshWho();
+          if (S.group && $('gShareKey').checked) shareKeys(true, true);
+          aiOpen[id] = false; renderAI(); toast(PROV[id].name + ' działa (' + (r.model || '') + ')');
+        } catch (e) { say(e.message, true); }
+      }
+    });
+    box.append(card);
+  });
+}
+/* wybór, kto odpowiada na pytanie */
+function refreshWho() {
+  const s = $('who'); if (!s) return;
+  const v = s.value || S.settings.ai.who || '';
+  const ready = S.settings.ai.order.filter(provReady);
+  s.innerHTML = '<option value="">Automatycznie (kolejność z ustawień)</option>' + ready.map(id => `<option value="${id}">${esc(PROV[id].name)}</option>`).join('');
+  s.value = ready.includes(v) ? v : '';
+  $('askAll').classList.toggle('hide', ready.length < 2);
+}
+$('who').onchange = () => { S.settings.ai.who = $('who').value; saveLocal(); };
 $('exportBtn').onclick = () => {
   const data = JSON.stringify({app: 'sedzia-planszowek', version: 1, exported: new Date().toISOString(), games: S.games, players: S.players, plays: S.plays}, null, 1);
   const name = 'Sędzia planszówek – kopia ' + todayISO() + '.json';
@@ -1228,7 +1478,7 @@ function hash(str) { let h1 = 0xdeadbeef, h2 = 0x41c6ce57; for (let i = 0; i < s
 const fp = (c, x) => x ? hash(JSON.stringify(canon(norm(c, x)) || {})) : null;
 
 let remote = null, es = null, loaded = false, pushing = false, pushAgain = false, syncT = 0, mergeT = 0, syncState = '';
-window.__groupKey = () => (S.group && remote && remote.meta && remote.meta.key) || (S.group && S.group.key) || '';
+window.__groupKeys = () => { if (!S.group || !remote || !remote.meta) return {}; const k = {...(remote.meta.keys || {})}; if (remote.meta.key && !k.gemini) k.gemini = remote.meta.key; return k; };
 
 /* scalanie trójstronne: lokalne / wspólne / stan z ostatniej synchronizacji */
 function merge3() {
@@ -1367,14 +1617,16 @@ function refreshView() {
   if (v === 'home') renderList();
   if (v === 'plays') renderAllPlays();
   if (v === 'rank' && !document.activeElement.closest('#plist')) renderRankView();
-  if (v === 'settings') renderGroup();
+  if (v === 'settings') { renderGroup(); renderAI(); }
+  refreshWho();
 }
 function renderGroup() {
   const inG = !!S.group;
   $('gNone').classList.toggle('hide', inG); $('gIn').classList.toggle('hide', !inG);
   if (inG) {
     $('gTitle').textContent = S.group.name; $('gCodeShow').textContent = fmtCode(S.group.code);
-    $('gShareKey').checked = !!(remote && remote.meta && remote.meta.key && remote.meta.key === S.settings.key);
+    const mine = Object.keys(PROV).filter(id => cfgOf(id).key);
+    $('gShareKey').checked = mine.length > 0 && mine.every(id => groupKeys()[id] === cfgOf(id).key);
     setSync(syncState);
   }
   if (!dbReady()) status('gStatus', 'Aplikacja nie ma jeszcze adresu bazy grup. Wpisz go w „Zaawansowane” na dole.', true);
@@ -1410,19 +1662,21 @@ async function joinGroup() {
   } catch (e) { status('gStatus', 'Nie udało się dołączyć (' + e.message + ').', true); }
   finally { $('gJoin').disabled = false; }
 }
-async function shareKey(on) {
+async function shareKeys(on, quiet) {
   if (!S.group) return;
   try {
-    if (on && S.settings.key) await call('PUT', '/meta/key', S.settings.key);
-    else await call('DELETE', '/meta/key');
-    toast(on ? 'Klucz udostępniony grupie' : 'Klucz nie jest już udostępniany');
-  } catch (e) { toast('Nie udało się – sprawdź internet'); $('gShareKey').checked = !on; }
+    const keys = {};
+    if (on) Object.keys(PROV).forEach(id => { if (cfgOf(id).key) keys[id] = cfgOf(id).key; });
+    if (on && Object.keys(keys).length) await call('PUT', '/meta/keys', keys); else await call('DELETE', '/meta/keys');
+    await call('DELETE', '/meta/key');
+    if (!quiet) toast(on ? 'Klucze udostępnione grupie' : 'Klucze nie są już udostępniane');
+  } catch (e) { if (!quiet) toast('Nie udało się – sprawdź internet'); $('gShareKey').checked = !on; }
 }
 $('gCreate').onclick = createGroup;
 $('gJoin').onclick = joinGroup;
 $('gShareKey').onchange = () => {
-  if ($('gShareKey').checked && !S.settings.key) { $('gShareKey').checked = false; toast('Najpierw wpisz własny klucz Gemini poniżej'); return; }
-  shareKey($('gShareKey').checked);
+  if ($('gShareKey').checked && !Object.keys(PROV).some(id => cfgOf(id).key)) { $('gShareKey').checked = false; toast('Najpierw dodaj własny klucz w „Asystenci AI” poniżej'); return; }
+  shareKeys($('gShareKey').checked);
 };
 const inviteText = () => 'Dołącz do mojej grupy „' + S.group.name + '” w aplikacji Sędzia planszówek. Kod grupy: ' + fmtCode(S.group.code) + '\nAplikacja na Androida: https://github.com/wronglogin/sedzia-planszowek/releases/latest/download/SedziaPlanszowek.apk\nW przeglądarce: https://wronglogin.github.io/sedzia-planszowek/';
 $('gShare').onclick = () => { if (A && A.share) A.share(inviteText()); else $('gCopy').click(); };
@@ -1449,6 +1703,7 @@ $('tAsk').onclick = () => setTab('ask');
 $('tRules').onclick = () => setTab('rules');
 $('tStats').onclick = () => setTab('stats');
 $('send').onclick = ask;
+$('askAll').onclick = askAll;
 $('question').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(); } });
 $('clearChat').onclick = () => { chat = []; renderChat(); renderHints(); status('askStatus', ''); };
 $('editBtn').onclick = () => showEdit(true);
@@ -1492,8 +1747,9 @@ $('coverWeb').onclick = async () => {
   finally { $('coverWeb').disabled = false; }
 };
 /* ---------- start ---------- */
+refreshWho();
 show('home', false);
-if (!apiKey() && !S.group) setTimeout(() => toast('Zacznij od wklejenia klucza Gemini w ustawieniach ⚙'), 600);
+if (!aiReady() && !S.group) setTimeout(() => toast('Zacznij od dodania asystenta AI w ustawieniach ⚙'), 600);
 }
 </script>
 </body>
